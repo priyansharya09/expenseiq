@@ -114,3 +114,20 @@ SIMPLE_JWT = {
 # ─── CORS ──────────────────────────────────────────────────────────────────────
 # Mobile apps don't use CORS, but keep this True for flexibility
 CORS_ALLOW_ALL_ORIGINS = True
+
+# ─── Email (password reset OTP) ─────────────────────────────────────────────────
+# In DEBUG, emails print to the server console (OTP visible in the runserver
+# terminal) unless an SMTP host is configured. In production, set EMAIL_HOST,
+# EMAIL_HOST_USER, EMAIL_HOST_PASSWORD env vars to send real mail.
+_default_email_backend = (
+    'django.core.mail.backends.smtp.EmailBackend'
+    if os.environ.get('EMAIL_HOST')
+    else 'django.core.mail.backends.console.EmailBackend'
+)
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', _default_email_backend)
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'ExpenseIQ <no-reply@expenseiq.local>')

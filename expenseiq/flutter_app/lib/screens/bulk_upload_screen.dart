@@ -187,11 +187,11 @@ class _BulkUploadScreenState extends State<BulkUploadScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    const Row(
                       children: [
-                        const Icon(Icons.check_circle_outline, color: AppColors.income, size: 22),
-                        const SizedBox(width: 8),
-                        const Text('Upload Complete', style: TextStyle(color: AppColors.income, fontWeight: FontWeight.w600, fontSize: 16)),
+                        Icon(Icons.check_circle_outline, color: AppColors.income, size: 22),
+                        SizedBox(width: 8),
+                        Text('Upload Complete', style: TextStyle(color: AppColors.income, fontWeight: FontWeight.w600, fontSize: 16)),
                       ],
                     ),
                     const SizedBox(height: 12),

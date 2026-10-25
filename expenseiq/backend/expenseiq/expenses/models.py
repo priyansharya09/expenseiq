@@ -269,3 +269,27 @@ class ExpenseShare(models.Model):
 
     def __str__(self):
         return f'{self.member.name} owes {self.amount} on {self.expense.name}'
+
+
+class PasswordResetOTP(models.Model):
+    """One-time 6-digit code emailed to a user to reset their password."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_reset_otps')
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_used = models.BooleanField(default=False)
+
+    # How long a code stays valid, in minutes.
+    TTL_MINUTES = 10
+
+    def is_valid(self):
+        from django.utils import timezone
+        from datetime import timedelta
+        if self.is_used:
+            return False
+        return timezone.now() <= self.created_at + timedelta(minutes=self.TTL_MINUTES)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'OTP for {self.user.username} ({"used" if self.is_used else "active"})'

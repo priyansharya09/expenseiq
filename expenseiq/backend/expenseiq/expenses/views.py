@@ -25,7 +25,12 @@ from .serializers import (
     ContactSerializer, DebtRecordSerializer,
     BudgetSerializer, RecurringTransactionSerializer,
     SplitGroupSerializer, GroupExpenseSerializer, GroupMemberSerializer,
+    PasswordResetRequestSerializer, PasswordResetConfirmSerializer,
 )
+from .models import PasswordResetOTP
+import random
+from django.conf import settings
+from django.core.mail import send_mail
 
 
 # ─── Auth Views ────────────────────────────────────────────────────────────────
@@ -58,6 +63,83 @@ class LogoutView(APIView):
             return Response({'detail': 'Successfully logged out.'}, status=status.HTTP_205_RESET_CONTENT)
         except Exception:
             return Response({'detail': 'Invalid token.'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class PasswordResetRequestView(APIView):
+    """POST /api/auth/password/request/  body: {email}
+    Generates a 6-digit OTP and emails it. Always returns a generic success
+    message so the endpoint never reveals which emails are registered.
+    """
+    permission_classes = [AllowAny]
+
+    GENERIC_MSG = 'If an account exists for that email, an OTP has been sent.'
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip().lower()
+
+        user = User.objects.filter(email__iexact=email).first()
+        if user:
+            # Invalidate any outstanding codes for this user, then issue a fresh one.
+            PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+            code = f'{random.randint(0, 999999):06d}'
+            PasswordResetOTP.objects.create(user=user, code=code)
+            try:
+                send_mail(
+                    subject='ExpenseIQ password reset code',
+                    message=(
+                        f'Hi {user.username},\n\n'
+                        f'Your password reset code is: {code}\n\n'
+                        f'It expires in {PasswordResetOTP.TTL_MINUTES} minutes. '
+                        f'If you did not request this, you can ignore this email.'
+                    ),
+                    from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', None),
+                    recipient_list=[user.email],
+                    fail_silently=False,
+                )
+            except Exception:
+                # Don't leak mail-backend failures to the client.
+                pass
+
+        return Response({'detail': self.GENERIC_MSG}, status=status.HTTP_200_OK)
+
+
+class PasswordResetConfirmView(APIView):
+    """POST /api/auth/password/confirm/  body: {email, otp, new_password}"""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email'].strip().lower()
+        otp = serializer.validated_data['otp'].strip()
+        new_password = serializer.validated_data['new_password']
+
+        user = User.objects.filter(email__iexact=email).first()
+        otp_obj = None
+        if user:
+            otp_obj = PasswordResetOTP.objects.filter(
+                user=user, code=otp, is_used=False
+            ).order_by('-created_at').first()
+
+        if not user or not otp_obj or not otp_obj.is_valid():
+            return Response(
+                {'detail': 'Invalid or expired OTP.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(new_password)
+        user.save()
+        otp_obj.is_used = True
+        otp_obj.save()
+        # Burn any other outstanding codes too.
+        PasswordResetOTP.objects.filter(user=user, is_used=False).update(is_used=True)
+
+        return Response(
+            {'detail': 'Password has been reset. You can now log in.'},
+            status=status.HTTP_200_OK,
+        )
 
 
 # ─── Category ViewSet ───────────────────────────────────────────────────────────

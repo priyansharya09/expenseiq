@@ -175,9 +175,9 @@ class _ContactDetailsScreenState extends State<ContactDetailsScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             width: double.infinity,
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.surface,
-              border: const Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
+              border: Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
             ),
             child: Column(
               children: [

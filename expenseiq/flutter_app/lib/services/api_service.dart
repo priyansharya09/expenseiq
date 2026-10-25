@@ -113,6 +113,26 @@ class ApiService {
     return response.data;
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset(String email) async {
+    final response = await dio.post('/auth/password/request/', data: {
+      'email': email.trim(),
+    });
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> confirmPasswordReset(
+    String email,
+    String otp,
+    String newPassword,
+  ) async {
+    final response = await dio.post('/auth/password/confirm/', data: {
+      'email': email.trim(),
+      'otp': otp.trim(),
+      'new_password': newPassword,
+    });
+    return response.data;
+  }
+
   Future<void> logout() async {
     try {
       final refreshToken = await _storage.read(key: 'refresh_token');

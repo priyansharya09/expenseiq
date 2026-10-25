@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:expenseiq/config/theme.dart';
 import 'package:expenseiq/services/api_service.dart';
+import 'package:expenseiq/screens/auth/forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
@@ -201,6 +202,23 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   child: _isLoading
                                       ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                                       : const Text('Sign In', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _isLoading
+                                      ? null
+                                      : () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => const ForgotPasswordScreen(),
+                                            ),
+                                          ),
+                                  child: const Text(
+                                    'Forgot password?',
+                                    style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600),
+                                  ),
                                 ),
                               ),
                             ],
